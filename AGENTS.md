@@ -9,7 +9,7 @@ Lee este archivo entero antes de tocar nada.
 
 ## Publicar
 
-- **Todo lo que entra en `main` se publica solo** (https://gcalabro12.github.io/Flow/). Trabaja en una rama y abre un pull request. Comprueba el cambio, fusiona la propuesta y verifica la publicación. Si la persona responsable pide esperar, respeta esa indicación.
+- **Todo lo que entra en `main` se publica solo** (https://gcalabro12.github.io/Amable-Flow/). Trabaja en una rama y abre un pull request. Comprueba el cambio, fusiona la propuesta y verifica la publicación. Si la persona responsable pide esperar, respeta esa indicación.
 - **Solo un asistente trabaja en Flow a la vez.** También se edita fuera de GitHub (con Claude, desde una carpeta local). Parte siempre de lo último de `main`.
 - Al terminar, recuerda a la persona responsable que avise a Claude antes de volver a cambiar Flow, para que parta de la versión de GitHub.
 
