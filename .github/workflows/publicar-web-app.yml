@@ -1,0 +1,49 @@
+# Publica Amable Flow en https://amable-flow.web.app cada vez que cambia main.
+# Usa el secreto FIREBASE_HOSTING_KEY (cuenta de Google que solo puede publicar webs). GitHub Pages sigue igual.
+name: Publicar en amable-flow.web.app
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: publicar-web-app
+  cancel-in-progress: false
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Comprobar la llave
+        id: llave
+        env:
+          SA: ${{ secrets.FIREBASE_HOSTING_KEY }}
+        run: |
+          if [ -n "$SA" ]; then echo "ok=1" >> "$GITHUB_OUTPUT"; else echo "::warning::Falta FIREBASE_HOSTING_KEY: no se publica."; fi
+      - name: Preparar los archivos
+        if: steps.llave.outputs.ok == '1'
+        run: |
+          mkdir -p deploy/public
+          rsync -a --exclude .git --exclude .github --exclude deploy --exclude AGENTS.md --exclude '*.apk' ./ deploy/public/
+          python3 - "deploy/public/manifest.json" <<'PY'
+          import json, sys, pathlib
+          # En GitHub Pages la identidad de la app instalada es /Flow/; en amable-flow.web.app es «/» (no cambiarla: la app ya instalada dejaria de reconocerse)
+          p = pathlib.Path(sys.argv[1]); m = json.loads(p.read_text(encoding='utf-8')); m['id'] = '/'
+          p.write_text(json.dumps(m, ensure_ascii=False, indent=2), encoding='utf-8')
+          PY
+          git rev-parse --short HEAD > deploy/public/deploy-sha.txt
+          cat > deploy/firebase.json <<'JSON'
+          { "hosting": { "site": "amable-flow", "public": "public", "ignore": ["**/.*"],
+            "redirects": [{ "source": "/AmableFlow.apk", "destination": "https://raw.githubusercontent.com/GCalabro12/Amable-Flow/main/AmableFlow.apk", "type": 302 }],
+            "headers": [{ "source": "**/*.@(html|js|json|txt)", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }] } }
+          JSON
+      - name: Publicar
+        if: steps.llave.outputs.ok == '1'
+        env:
+          SA: ${{ secrets.FIREBASE_HOSTING_KEY }}
+        run: |
+          echo "$SA" > "$RUNNER_TEMP/sa.json"
+          trap 'rm -f "$RUNNER_TEMP/sa.json"' EXIT
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
+          cd deploy && npx -y firebase-tools deploy --only hosting:amable-flow --project app-unbreakable --non-interactive
