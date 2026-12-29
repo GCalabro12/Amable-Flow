@@ -2881,20 +2881,67 @@
     appId: '1:682128349771:web:9e27263f55cab679ba8bce'
   };
   const nube = { listo: false, usuario: null, ref: null };
+  const FB_APP_FLOW = 'amable-flow';
+/* 29-12-2026: sesión propia de esta app. Las apps de Amable Life compartían la clave
+   «firebase:authUser:<apiKey>:[DEFAULT]» del mismo dominio y cerrar sesión en una cerraba todas.
+   En la primera carga se copia la sesión antigua a las tres claves propias y se retira la compartida;
+   así nadie pierde la sesión y a partir de ahí cada app cierra solo la suya.
+   Firebase 10 guarda la sesión en IndexedDB (firebaseLocalStorageDb); también se mira localStorage
+   por si la sesión venía de una versión anterior o de un navegador sin IndexedDB. */
+async function migrarSesionFirebase(apiKey){
+  const LS = window.localStorage, marca = 'fbSesionPropia.migrado';
+  try{
+    if(LS.getItem(marca)) return;
+    const apps = ['amable-life', 'amable-flow', 'grow-panel'];
+    const vieja = 'firebase:authUser:' + apiKey + ':[DEFAULT]';
+    // 1) IndexedDB (lo normal en Firebase 10)
+    try{
+      if(window.indexedDB){
+        const db = await new Promise((ok, ko) => {
+          const r = indexedDB.open('firebaseLocalStorageDb', 1);
+          r.onsuccess = () => ok(r.result);
+          r.onerror = () => ko(r.error);
+          r.onupgradeneeded = () => { try{ if(!r.result.objectStoreNames.contains('firebaseLocalStorage')) r.result.createObjectStore('firebaseLocalStorage', {keyPath: 'fbase_key'}); }catch(e){} };
+        });
+        const lee = k => new Promise((ok, ko) => { const r = db.transaction('firebaseLocalStorage', 'readonly').objectStore('firebaseLocalStorage').get(k); r.onsuccess = () => ok(r.result || null); r.onerror = () => ko(r.error); });
+        const pone = (k, v) => new Promise((ok, ko) => { const tx = db.transaction('firebaseLocalStorage', 'readwrite'); tx.objectStore('firebaseLocalStorage').put({fbase_key: k, value: v}); tx.oncomplete = () => ok(); tx.onerror = () => ko(tx.error); });
+        const borra = k => new Promise((ok, ko) => { const tx = db.transaction('firebaseLocalStorage', 'readwrite'); tx.objectStore('firebaseLocalStorage').delete(k); tx.oncomplete = () => ok(); tx.onerror = () => ko(tx.error); });
+        const old = await lee(vieja);
+        if(old && old.value){
+          for(const n of apps){ const k = 'firebase:authUser:' + apiKey + ':' + n; const cur = await lee(k); if(!cur || !cur.value) await pone(k, old.value); }
+          await borra(vieja);
+        }
+        try{ db.close(); }catch(e){}
+      }
+    }catch(e){}
+    // 2) localStorage (sesiones antiguas / navegadores sin IndexedDB)
+    try{
+      const dato = LS.getItem(vieja);
+      if(dato){
+        for(const n of apps){ const k = 'firebase:authUser:' + apiKey + ':' + n; if(!LS.getItem(k)) LS.setItem(k, dato); }
+        LS.removeItem(vieja);
+      }
+    }catch(e){}
+    try{ LS.setItem(marca, '1'); }catch(e){}
+  }catch(e){}
+}
+  window.authFlow = function(){ try{ return firebase.app(FB_APP_FLOW).auth(); }catch(e){ return null; } };
   // Unión automática con Grow Panel (contrato de BOTON.md): token de Firebase de la sesión, o null
-  window.growPanelSesion = async ()=>{ try{ const u = nube.listo && firebase.auth().currentUser; return u ? await u.getIdToken() : null; }catch(e){ return null; } };
+  window.growPanelSesion = async ()=>{ try{ const u = nube.listo && authFlow().currentUser; return u ? await u.getIdToken() : null; }catch(e){ return null; } };
   const avisaGrowPanel = ()=>{ try{ window.dispatchEvent(new Event('growpanel-sesion')); }catch(e){} };
   setTimeout(avisaGrowPanel, 1200); window.addEventListener('load', avisaGrowPanel);
   function cargarScript(src){ return new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = ko; document.head.appendChild(s); }); }
   async function iniciarNube(){
     try{
+      await migrarSesionFirebase(FIREBASE.apiKey);
       const b = 'https://www.gstatic.com/firebasejs/10.12.2/';
       await cargarScript(b + 'firebase-app-compat.js');
       await Promise.all([cargarScript(b + 'firebase-auth-compat.js'), cargarScript(b + 'firebase-firestore-compat.js')]);
       firebase.initializeApp(FIREBASE);
-      firebase.auth().languageCode = document.documentElement.lang === 'en' ? 'en' : 'es';
+      try{ if(!firebase.apps.some(a => a.name === FB_APP_FLOW)) firebase.initializeApp(FIREBASE, FB_APP_FLOW); }catch(e){}
+      authFlow().languageCode = document.documentElement.lang === 'en' ? 'en' : 'es';
       nube.listo = true;
-      firebase.auth().onAuthStateChanged(async u => {
+      authFlow().onAuthStateChanged(async u => {
         nube.usuario = u;
         nube.ref = u ? firebase.firestore().collection('usuarios').doc(u.uid).collection('flow').doc('datos') : null;
         if (u) await traerNube();
@@ -3025,16 +3072,16 @@
   window.nativeGoogle = function(token, error){
     if (!token){ if (error) alert(error); return; }
     if (!nube.listo){ alert('Conectando… prueba de nuevo en un momento.'); return; }
-    const cred = firebase.auth.GoogleAuthProvider.credential(token), u = firebase.auth().currentUser;
+    const cred = firebase.auth.GoogleAuthProvider.credential(token), u = authFlow().currentUser;
     const unir = googleModo === 'unir' && u;
-    (unir ? u.linkWithCredential(cred) : firebase.auth().signInWithCredential(cred))
+    (unir ? u.linkWithCredential(cred) : authFlow().signInWithCredential(cred))
       .then(()=>{ if (unir){ try{ localStorage.setItem('flow.unirVisto', '1'); }catch(e){} try{ pintarUnir(); }catch(e){} } try{ pintarCuenta(); }catch(e){} })
       .catch(e => alert((unir ? 'No se pudo unir' : 'No se pudo entrar') + ' (' + (e.code || e.message) + ').'));
   };
   function entrarGoogle(){
     if (!nube.listo){ alert('Conectando… prueba de nuevo en un momento.'); return; }
     if (googleEnApp('entrar')) return;
-    firebase.auth().signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e => {
+    authFlow().signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e => {
       if (e.code === 'auth/popup-blocked') alert('El navegador ha bloqueado la ventana de Google: permite las ventanas emergentes y vuelve a probar.');
       else if (!['auth/popup-closed-by-user', 'auth/cancelled-popup-request'].includes(e.code)) alert('No se pudo entrar (' + e.code + ').');
     });
@@ -3070,14 +3117,14 @@
     }
     document.body.insertAdjacentHTML('beforeend', '<div class="cu-velo" id="cuVelo"><div class="cu-hoja">' + h + '</div></div>');
     const $c = id => document.getElementById(id), err = t => { const e = $c('cuErr'); if (e) e.textContent = t; };
-    const listo = ()=>{ if (!nube.listo){ err('Conectando… prueba de nuevo en un momento'); return false; } firebase.auth().languageCode = document.documentElement.lang === 'en' ? 'en' : 'es'; return true; };
+    const listo = ()=>{ if (!nube.listo){ err('Conectando… prueba de nuevo en un momento'); return false; } authFlow().languageCode = document.documentElement.lang === 'en' ? 'en' : 'es'; return true; };
     $c('cuGoogle').onclick = ()=>{ cuCerrar(); entrarGoogle(); };
     if ($c('cuAEmail')) $c('cuAEmail').onclick = ()=> cuAbrir('entrar');
     if ($c('cuACrear')) $c('cuACrear').onclick = ()=> cuAbrir('crear');
     $c('cuAhoraNo').onclick = ()=>{ try{ localStorage.setItem('flow.sinCuenta', '1'); }catch(e){} cuCerrar(); };
     if ($c('cuOlvido')) $c('cuOlvido').onclick = async ()=>{
       if (!listo()) return; const em = $c('cuEmail').value.trim(); if (!em){ err('Escribe tu email'); return; }
-      try{ await firebase.auth().sendPasswordResetEmail(em); err('Te hemos enviado un correo para poner un PIN nuevo (mira también en spam).'); }catch(e){ err(cuError(e)); }
+      try{ await authFlow().sendPasswordResetEmail(em); err('Te hemos enviado un correo para poner un PIN nuevo (mira también en spam).'); }catch(e){ err(cuError(e)); }
     };
     if ($c('cuOk')) $c('cuOk').onclick = async ()=>{
       if (!listo()) return;
@@ -3086,9 +3133,9 @@
       try{
         if (modo === 'crear'){
           const nom = $c('cuNombre').value.trim(); if (!nom){ err('Escribe tu nombre'); return; }
-          const r = await firebase.auth().createUserWithEmailAndPassword(em, SAL_PIN + p); await r.user.updateProfile({ displayName: nom });
+          const r = await authFlow().createUserWithEmailAndPassword(em, SAL_PIN + p); await r.user.updateProfile({ displayName: nom });
         } else {
-          await firebase.auth().signInWithEmailAndPassword(em, SAL_PIN + p);
+          await authFlow().signInWithEmailAndPassword(em, SAL_PIN + p);
         }
         cuCerrar(); try{ pintarCuenta(); }catch(e){}
       }catch(e){ err(cuError(e)); }
@@ -3105,7 +3152,7 @@
     );
     if (!confirmado) return;
     try {
-      await firebase.auth().signOut();
+      await authFlow().signOut();
       pintarCuenta();
       alert(en ? 'You are signed out. Your data stays on this device.' : 'Sesión cerrada. Tus datos siguen en este dispositivo.');
     } catch (error) {
@@ -3125,8 +3172,8 @@
     if (googleEnApp('unir')) return;
     const prov = new firebase.auth.GoogleAuthProvider();
     const co = correoGrowPanel(); if (co) prov.setCustomParameters({ login_hint: co });
-    const u = firebase.auth().currentUser;
-    const p = u ? u.linkWithPopup(prov) : firebase.auth().signInWithPopup(prov);
+    const u = authFlow().currentUser;
+    const p = u ? u.linkWithPopup(prov) : authFlow().signInWithPopup(prov);
     p.then(()=>{ try{ localStorage.setItem('flow.unirVisto', '1'); }catch(e){} pintarUnir(); pintarCuenta(); })
      .catch(e => {
        if (e.code === 'auth/popup-blocked') alert('El navegador ha bloqueado la ventana de Google: permite las ventanas emergentes y vuelve a probar.');
@@ -6709,7 +6756,7 @@
     if (document.visibilityState === 'hidden' && regPendiente) registroMandar(regPendiente, true);
     else if (document.visibilityState === 'visible') growResumen();
   });
-  const VERSION_FLOW = 'v4.70';
+  const VERSION_FLOW = 'v4.71';
   addEventListener('growpanel-listo', ()=>{ growResumen(); try{ pintarUnir(); }catch(e){} });
   growResumen();
 
@@ -7642,7 +7689,7 @@ if ('serviceWorker' in navigator) {
   </h1>
   <div class="fm-escena"><video id="fmIntro" muted playsinline preload="none" poster="bienvenida-flow.webp?v=3.51" aria-label="Una pluma ilustrada vuela hasta el moño de la chica"></video></div>
   <button type="button" class="fm-continuar" id="fmContinuar" aria-label="Ir a Inicio"></button>
-  <div id="fmVersion">v4.70</div>
+  <div id="fmVersion">v4.71</div>
   <div class="sellos">
   <a class="pi-seal" href="https://practicaintegral.club" target="_blank" rel="noopener">by Práctica Integral</a>
   <a class="gp-seal" href="https://practicaintegral.club/grow-panel/" target="_blank" rel="noopener"><svg viewBox="0 0 512 512" aria-hidden="true"><path d="M256 256L110.2 55.4A248 248 0 0 1 401.8 55.4Z" fill="#f59e0b"/><path d="M256 256L401.8 55.4A248 248 0 0 1 491.9 332.6Z" fill="#0f766e"/><path d="M256 256L491.9 332.6A248 248 0 0 1 256.0 504.0Z" fill="#8b5cf6"/><path d="M256 256L256.0 504.0A248 248 0 0 1 20.1 332.6Z" fill="#3b82f6"/><path d="M256 256L20.1 332.6A248 248 0 0 1 110.2 55.4Z" fill="#ef4444"/><path d="M256 256L109.1 53.7" stroke="#fff" stroke-width="7" fill="none"/><path d="M256 256L402.9 53.7" stroke="#fff" stroke-width="7" fill="none"/><path d="M256 256L493.8 333.3" stroke="#fff" stroke-width="7" fill="none"/><path d="M256 256L256.0 506.0" stroke="#fff" stroke-width="7" fill="none"/><path d="M256 256L18.2 333.3" stroke="#fff" stroke-width="7" fill="none"/><circle cx="256" cy="256" r="130" fill="#fff"/><circle cx="256" cy="256" r="98" fill="#6b7280"/></svg>with Grow Panel</a>
@@ -9110,7 +9157,7 @@ if ('serviceWorker' in navigator) {
     document.documentElement.lang = idioma;
     document.getElementById('utYoEnglish').media = idioma === 'en' ? 'all' : 'not all';
     window.AmableFlowAndroid?.setFlowLanguage?.(idioma);
-    if (window.firebase?.apps?.length) firebase.auth().languageCode = idioma;
+    if (window.firebase?.apps?.length) { const _a = authFlow(); if (_a) _a.languageCode = idioma; }
     if (idioma === "es") document.getElementById("mpVozInglesa").hidden = true;
     try { localStorage.setItem('flow.idioma', idioma); } catch (error) {}
     for (const boton of selector.querySelectorAll('button')){
