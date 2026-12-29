@@ -2943,7 +2943,7 @@ async function migrarSesionFirebase(apiKey){
       nube.listo = true;
       authFlow().onAuthStateChanged(async u => {
         nube.usuario = u;
-        nube.ref = u ? firebase.firestore().collection('usuarios').doc(u.uid).collection('flow').doc('datos') : null;
+        nube.ref = u ? firebase.app(FB_APP_FLOW).firestore().collection('usuarios').doc(u.uid).collection('flow').doc('datos') : null;
         if (u) await traerNube();
         pintarCuenta();
         if (u){ regUltimo = null; regUltimaVez = 0; }   // con la cuenta lista, reenviar con su token
@@ -6756,7 +6756,7 @@ async function migrarSesionFirebase(apiKey){
     if (document.visibilityState === 'hidden' && regPendiente) registroMandar(regPendiente, true);
     else if (document.visibilityState === 'visible') growResumen();
   });
-  const VERSION_FLOW = 'v4.71';
+  const VERSION_FLOW = 'v4.72';
   addEventListener('growpanel-listo', ()=>{ growResumen(); try{ pintarUnir(); }catch(e){} });
   growResumen();
 
@@ -7689,7 +7689,7 @@ if ('serviceWorker' in navigator) {
   </h1>
   <div class="fm-escena"><video id="fmIntro" muted playsinline preload="none" poster="bienvenida-flow.webp?v=3.51" aria-label="Una pluma ilustrada vuela hasta el moño de la chica"></video></div>
   <button type="button" class="fm-continuar" id="fmContinuar" aria-label="Ir a Inicio"></button>
-  <div id="fmVersion">v4.71</div>
+  <div id="fmVersion">v4.72</div>
   <div class="sellos">
   <a class="pi-seal" href="https://practicaintegral.club" target="_blank" rel="noopener">by Práctica Integral</a>
   <a class="gp-seal" href="https://practicaintegral.club/grow-panel/" target="_blank" rel="noopener"><svg viewBox="0 0 512 512" aria-hidden="true"><path d="M256 256L110.2 55.4A248 248 0 0 1 401.8 55.4Z" fill="#f59e0b"/><path d="M256 256L401.8 55.4A248 248 0 0 1 491.9 332.6Z" fill="#0f766e"/><path d="M256 256L491.9 332.6A248 248 0 0 1 256.0 504.0Z" fill="#8b5cf6"/><path d="M256 256L256.0 504.0A248 248 0 0 1 20.1 332.6Z" fill="#3b82f6"/><path d="M256 256L20.1 332.6A248 248 0 0 1 110.2 55.4Z" fill="#ef4444"/><path d="M256 256L109.1 53.7" stroke="#fff" stroke-width="7" fill="none"/><path d="M256 256L402.9 53.7" stroke="#fff" stroke-width="7" fill="none"/><path d="M256 256L493.8 333.3" stroke="#fff" stroke-width="7" fill="none"/><path d="M256 256L256.0 506.0" stroke="#fff" stroke-width="7" fill="none"/><path d="M256 256L18.2 333.3" stroke="#fff" stroke-width="7" fill="none"/><circle cx="256" cy="256" r="130" fill="#fff"/><circle cx="256" cy="256" r="98" fill="#6b7280"/></svg>with Grow Panel</a>
