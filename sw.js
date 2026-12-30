@@ -1,4 +1,4 @@
-const CACHE = 'flow-cache-v472';
+const CACHE = 'flow-cache-v473';
 self.addEventListener('install', e => { self.skipWaiting(); });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('flow-cache-') && k !== CACHE).map(k => caches.delete(k))))
