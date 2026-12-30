@@ -2870,7 +2870,7 @@
     }
     requestAnimationFrame(vuelo);
   })();
-  // ===== Cuenta Amable: entrar con Google (Firebase «equilibra-6aff8», el mismo de Amable Life y Grow Panel) =====
+  // ===== Cuenta Amable: entrar con Google (Firebase «equilibra-6aff8», el mismo de Amable Calendar y Grow Panel) =====
   // Los datos de Flow se guardan también en la nube: usuarios/{uid}/flow/datos (solo su dueño puede leerlos).
   const FIREBASE = {
     apiKey: 'AIzaSyBgutkr0jGcono1GZLz6XiC9TSP83ux8lg',
@@ -2882,7 +2882,7 @@
   };
   const nube = { listo: false, usuario: null, ref: null };
   const FB_APP_FLOW = 'amable-flow';
-/* 29-12-2026: sesión propia de esta app. Las apps de Amable Life compartían la clave
+/* 29-12-2026: sesión propia de esta app. Las apps de Amable Calendar compartían la clave
    «firebase:authUser:<apiKey>:[DEFAULT]» del mismo dominio y cerrar sesión en una cerraba todas.
    En la primera carga se copia la sesión antigua a las tres claves propias y se retira la compartida;
    así nadie pierde la sesión y a partir de ahí cada app cierra solo la suya.
@@ -3087,7 +3087,7 @@ async function migrarSesionFirebase(apiKey){
     });
   }
 
-  // ===== Inicio de sesión (como Amable Life, mismo proyecto Firebase: misma cuenta y mismo PIN) =====
+  // ===== Inicio de sesión (como Amable Calendar, mismo proyecto Firebase: misma cuenta y mismo PIN) =====
   const SAL_PIN = 'equilibra-';
   function cuError(e){
     const m = {'auth/invalid-credential':'Email o PIN incorrectos','auth/wrong-password':'Email o PIN incorrectos','auth/user-not-found':'Email o PIN incorrectos',
@@ -3107,11 +3107,11 @@ async function migrarSesionFirebase(apiKey){
         + '<div style="height:10px"></div><button type="button" class="btn btn-ghost" id="cuAEmail">Entrar con email y PIN</button>'
         + '<button type="button" class="cu-link" id="cuACrear">Crear una cuenta con email</button><button type="button" class="cu-link" id="cuAhoraNo">Ahora no, entrar sin cuenta →</button>';
     } else if (modo === 'entrar'){
-      h = '<h2>Entrar</h2><p>Con el mismo email y PIN que usas en Amable Life.</p><input type="email" id="cuEmail" autocomplete="email" placeholder="Tu email">' + pin('cuPin','PIN (4 números)','current-password')
+      h = '<h2>Entrar</h2><p>Con el mismo email y PIN que usas en Amable Calendar.</p><input type="email" id="cuEmail" autocomplete="email" placeholder="Tu email">' + pin('cuPin','PIN (4 números)','current-password')
         + '<div class="cu-err" id="cuErr"></div><button type="button" class="btn" id="cuOk">Entrar</button>' + G
         + '<button type="button" class="cu-link" id="cuACrear">Crear una cuenta con email</button><button type="button" class="cu-link" id="cuOlvido">He olvidado el PIN</button><button type="button" class="cu-link" id="cuAhoraNo">Cerrar</button>';
     } else {
-      h = '<h2>Crear cuenta</h2><p>Elige un PIN de 4 números. Te servirá también en Amable Life.</p><input type="text" id="cuNombre" autocomplete="name" placeholder="Tu nombre"><input type="email" id="cuEmail" autocomplete="email" placeholder="Tu email">' + pin('cuPin','PIN nuevo (4 números)','new-password')
+      h = '<h2>Crear cuenta</h2><p>Elige un PIN de 4 números. Te servirá también en Amable Calendar.</p><input type="text" id="cuNombre" autocomplete="name" placeholder="Tu nombre"><input type="email" id="cuEmail" autocomplete="email" placeholder="Tu email">' + pin('cuPin','PIN nuevo (4 números)','new-password')
         + '<div class="cu-err" id="cuErr"></div><button type="button" class="btn" id="cuOk">Crear cuenta</button>' + G
         + '<button type="button" class="cu-link" id="cuAEmail">Ya tengo cuenta: entrar</button><button type="button" class="cu-link" id="cuAhoraNo">Cerrar</button>';
     }
@@ -6756,7 +6756,7 @@ async function migrarSesionFirebase(apiKey){
     if (document.visibilityState === 'hidden' && regPendiente) registroMandar(regPendiente, true);
     else if (document.visibilityState === 'visible') growResumen();
   });
-  const VERSION_FLOW = 'v4.72';
+  const VERSION_FLOW = 'v4.73';
   addEventListener('growpanel-listo', ()=>{ growResumen(); try{ pintarUnir(); }catch(e){} });
   growResumen();
 
@@ -7689,7 +7689,7 @@ if ('serviceWorker' in navigator) {
   </h1>
   <div class="fm-escena"><video id="fmIntro" muted playsinline preload="none" poster="bienvenida-flow.webp?v=3.51" aria-label="Una pluma ilustrada vuela hasta el moño de la chica"></video></div>
   <button type="button" class="fm-continuar" id="fmContinuar" aria-label="Ir a Inicio"></button>
-  <div id="fmVersion">v4.72</div>
+  <div id="fmVersion">v4.73</div>
   <div class="sellos">
   <a class="pi-seal" href="https://practicaintegral.club" target="_blank" rel="noopener">by Práctica Integral</a>
   <a class="gp-seal" href="https://practicaintegral.club/grow-panel/" target="_blank" rel="noopener"><svg viewBox="0 0 512 512" aria-hidden="true"><path d="M256 256L110.2 55.4A248 248 0 0 1 401.8 55.4Z" fill="#f59e0b"/><path d="M256 256L401.8 55.4A248 248 0 0 1 491.9 332.6Z" fill="#0f766e"/><path d="M256 256L491.9 332.6A248 248 0 0 1 256.0 504.0Z" fill="#8b5cf6"/><path d="M256 256L256.0 504.0A248 248 0 0 1 20.1 332.6Z" fill="#3b82f6"/><path d="M256 256L20.1 332.6A248 248 0 0 1 110.2 55.4Z" fill="#ef4444"/><path d="M256 256L109.1 53.7" stroke="#fff" stroke-width="7" fill="none"/><path d="M256 256L402.9 53.7" stroke="#fff" stroke-width="7" fill="none"/><path d="M256 256L493.8 333.3" stroke="#fff" stroke-width="7" fill="none"/><path d="M256 256L256.0 506.0" stroke="#fff" stroke-width="7" fill="none"/><path d="M256 256L18.2 333.3" stroke="#fff" stroke-width="7" fill="none"/><circle cx="256" cy="256" r="130" fill="#fff"/><circle cx="256" cy="256" r="98" fill="#6b7280"/></svg>with Grow Panel</a>
@@ -9002,12 +9002,12 @@ if ('serviceWorker' in navigator) {
     "Crear una cuenta con email": "Create an account with email",
     "Ahora no, entrar sin cuenta →": "Not now, continue without an account →",
     "Entrar": "Sign in",
-    "Con el mismo email y PIN que usas en Amable Life.": "Use the same email address and PIN as in Amable Life.",
+    "Con el mismo email y PIN que usas en Amable Calendar.": "Use the same email address and PIN as in Amable Calendar.",
     "Tu email": "Your email address",
     "PIN (4 números)": "PIN (4 digits)",
     "He olvidado el PIN": "I forgot my PIN",
     "Crear cuenta": "Create account",
-    "Elige un PIN de 4 números. Te servirá también en Amable Life.": "Choose a four-digit PIN. You can also use it in Amable Life.",
+    "Elige un PIN de 4 números. Te servirá también en Amable Calendar.": "Choose a four-digit PIN. You can also use it in Amable Calendar.",
     "Tu nombre": "Your name",
     "PIN nuevo (4 números)": "New PIN (4 digits)",
     "Ya tengo cuenta: entrar": "I have an account: sign in",
